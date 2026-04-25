@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAULT — Kode Rahasia</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08090d;--bg2:#0d0f15;--bg3:#11131a;
+  --surface:#15181f;--surface2:#1c2029;
+  --border:rgba(255,215,100,0.08);--border2:rgba(255,215,100,0.18);
+  --gold:#d4a94a;--gold2:#f0c96a;--gold3:#fff3c4;
+  --red:#c0392b;--green:#27ae60;
+  --text:#e8e0cc;--muted:#6b6650;--muted2:#9e9070;
+  --ff-disp:'Cormorant Garamond',Georgia,serif;
+  --ff-mono:'DM Mono',monospace;
+  --ff-big:'Bebas Neue',Impact,sans-serif;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:var(--ff-mono);background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 20% 10%,rgba(212,169,74,.05) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 60% at 80% 90%,rgba(212,169,74,.04) 0%,transparent 60%);
+}
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay;opacity:.5;
+}
+::-webkit-scrollbar{width:2px;} ::-webkit-scrollbar-thumb{background:var(--gold);}
+
+/* ===== GRID BG ===== */
+.grid-bg{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(212,169,74,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(212,169,74,.03) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 20%,transparent 100%);
+}
+
+/* ===== SCREENS ===== */
+.screen{
+  position:fixed;inset:0;z-index:100;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:2rem;
+  transition:opacity .8s ease,transform .8s ease;
+}
+.screen.hidden{opacity:0;pointer-events:none;transform:scale(.98);}
+
+/* ===== INTRO SCREEN ===== */
+#intro-screen{background:var(--bg);}
+.intro-ornament{
+  font-family:var(--ff-big);font-size:clamp(6rem,18vw,14rem);
+  color:transparent;-webkit-text-stroke:1px rgba(212,169,74,.12);
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  white-space:nowrap;letter-spacing:.05em;pointer-events:none;user-select:none;
+  animation:breathe 8s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{opacity:.6;}50%{opacity:1;}}
+.intro-card{
+  position:relative;z-index:2;
+  max-width:560px;width:100%;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  padding:3.5rem;
+  clip-path:polygon(20px 0%,100% 0%,100% calc(100% - 20px),calc(100% - 20px) 100%,0% 100%,0% 20px);
+}
+.intro-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+}
+.intro-eyebrow{
+  font-family:var(--ff-mono);font-size:.6rem;color:var(--muted2);
+  letter-spacing:.4em;text-transform:uppercase;margin-bottom:2rem;
+  display:flex;align-items:center;gap:1rem;
+}
+.intro-eyebrow::before{content:'';width:24px;height:1px;background:var(--gold);opacity:.5;}
+.intro-title{
+  font-family:var(--ff-disp);font-size:clamp(2rem,5vw,3rem);
+  font-weight:300;color:var(--gold);line-height:1.1;margin-bottom:.5rem;
+}
+.intro-title em{font-style:italic;color:var(--gold2);}
+.intro-sub{
+  font-family:var(--ff-disp);font-size:1rem;color:var(--muted2);
+  font-style:italic;margin-bottom:2rem;
+}
+.intro-rules{
+  display:flex;flex-direction:column;gap:.7rem;margin-bottom:2.5rem;
+}
+.intro-rule{
+  display:flex;align-items:flex-start;gap:.8rem;
+  font-size:.72rem;color:var(--muted2);letter-spacing:.04em;line-height:1.5;
+}
+.intro-rule-num{
+  font-family:var(--ff-big);font-size:1rem;color:var(--gold);
+  opacity:.6;min-width:20px;
+}
+.intro-btn{
+  width:100%;background:transparent;border:1px solid var(--gold);
+  color:var(--gold);font-family:var(--ff-mono);font-size:.75rem;
+  letter-spacing:.3em;text-transform:uppercase;padding:16px;
+  cursor:pointer;transition:all .3s;
+  clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+  position:relative;overflow:hidden;
+}
+.intro-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 40%,rgba(212,169,74,.08) 100%);
+  transform:translateX(-100%);transition:transform .4s ease;
+}
+.intro-btn:hover::before{transform:translateX(0);}
+.intro-btn:hover{background:rgba(212,169,74,.08);color:var(--gold2);box-shadow:0 0 20px rgba(212,169,74,.1);}
+
+/* ===== QUIZ SCREEN ===== */
+#quiz-screen{background:var(--bg);align-items:stretch;flex-direction:column;padding:0;}
+.quiz-header{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  background:rgba(8,9,13,.95);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+  padding:1rem 2rem;
+  display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:1rem;
+}
+.q-counter{
+  font-family:var(--ff-mono);font-size:.65rem;color:var(--muted);
+  display:flex;flex-direction:column;gap:2px;
+}
+.q-counter-big{font-family:var(--ff-big);font-size:1.4rem;color:var(--gold);line-height:1;}
+.timer-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.timer-label{font-family:var(--ff-mono);font-size:.5rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;}
+.timer-display{
+  font-family:var(--ff-big);font-size:2rem;color:var(--gold);
+  letter-spacing:.08em;line-height:1;
+  transition:color .3s;
+}
+.timer-display.danger{color:var(--red);animation:timerPulse .5s ease-in-out infinite;}
+@keyframes timerPulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+.progress-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.progress-label{font-family:var(--ff-mono);font-size:.5rem;color:var(--muted);letter-spacing:.2em;}
+.progress-bar{width:150px;height:2px;background:rgba(212,169,74,.1);position:relative;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));width:0%;transition:width .5s ease;}
+
+/* anti-cheat flash */
+.cheat-flash{
+  position:fixed;inset:0;z-index:9000;
+  background:rgba(192,57,43,.15);
+  pointer-events:none;opacity:0;transition:opacity .3s;
+}
+.cheat-flash.show{opacity:1;}
+
+/* ===== QUESTION BODY ===== */
+.quiz-body{
+  margin-top:90px;padding:2rem;
+  display:flex;flex-direction:column;align-items:center;
+  min-height:calc(100vh - 90px);
+}
+.q-card{
+  max-width:700px;width:100%;
+  background:var(--surface);border:1px solid var(--border);
+  padding:2.5rem;margin-bottom:1.5rem;
+  position:relative;
+  animation:qSlide .35s ease;
+}
+@keyframes qSlide{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.q-cat-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--ff-mono);font-size:.52rem;color:var(--muted2);
+  letter-spacing:.2em;text-transform:uppercase;margin-bottom:1.2rem;
+  border:1px solid var(--border);padding:4px 10px;
+}
+.q-cat-badge .dot{width:5px;height:5px;border-radius:50%;background:var(--gold);animation:pulse2 2s ease-in-out infinite;}
+@keyframes pulse2{0%,100%{opacity:.4;}50%{opacity:1;}}
+.q-text{
+  font-family:var(--ff-disp);font-size:clamp(1.1rem,2.5vw,1.5rem);
+  font-weight:400;color:var(--text);line-height:1.6;margin-bottom:.5rem;
+}
+.q-text em{color:var(--gold);font-style:italic;}
+.q-difficulty{
+  font-family:var(--ff-mono);font-size:.55rem;color:var(--muted);
+  letter-spacing:.15em;margin-top:.8rem;display:flex;align-items:center;gap:6px;
+}
+.diff-bar{display:flex;gap:3px;}
+.diff-pip{width:12px;height:3px;background:var(--border2);border-radius:1px;}
+.diff-pip.lit{background:var(--gold);}
+
+/* ===== OPTIONS ===== */
+.q-options{max-width:700px;width:100%;display:flex;flex-direction:column;gap:.6rem;margin-bottom:1.5rem;}
+.q-option{
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--muted2);font-family:var(--ff-mono);font-size:.78rem;
+  letter-spacing:.04em;padding:13px 18px;cursor:pointer;
+  transition:all .2s;text-align:left;
+  display:flex;align-items:center;gap:12px;
+  position:relative;overflow:hidden;
+}
+.q-option::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:var(--gold);transform:scaleY(0);transition:transform .2s;
+}
+.q-option:hover{background:var(--surface2);border-color:rgba(212,169,74,.3);color:var(--text);}
+.q-option:hover::before{transform:scaleY(1);}
+.q-option.correct{background:rgba(39,174,96,.12);border-color:rgba(39,174,96,.4);color:#7fda9a;}
+.q-option.wrong{background:rgba(192,57,43,.12);border-color:rgba(192,57,43,.4);color:#e07070;}
+.q-option.disabled{pointer-events:none;}
+.q-opt-lbl{
+  width:22px;height:22px;border:1px solid rgba(212,169,74,.3);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.6rem;flex-shrink:0;color:var(--muted2);
+}
+
+/* ===== INPUT-TYPE ===== */
+.q-input-wrap{max-width:700px;width:100%;display:flex;gap:.8rem;margin-bottom:1.5rem;}
+.q-input{
+  flex:1;background:var(--surface);border:1px solid var(--border);
+  border-left:2px solid rgba(212,169,74,.4);
+  color:var(--gold);font-family:var(--ff-mono);font-size:.85rem;
+  padding:13px 16px;outline:none;transition:all .3s;caret-color:var(--gold);
+}
+.q-input:focus{border-color:rgba(212,169,74,.5);border-left-color:var(--gold);background:var(--surface2);}
+.q-input-btn{
+  background:transparent;border:1px solid rgba(212,169,74,.4);
+  color:var(--gold);font-family:var(--ff-mono);font-size:.65rem;
+  letter-spacing:.2em;padding:13px 20px;cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.q-input-btn:hover{background:rgba(212,169,74,.08);border-color:var(--gold);}
+
+/* ===== FEEDBACK ===== */
+.q-feedback{
+  max-width:700px;width:100%;
+  font-family:var(--ff-mono);font-size:.68rem;letter-spacing:.06em;
+  min-height:1.2rem;color:var(--muted2);
+  display:flex;align-items:center;gap:.5rem;
+  padding:.5rem 0;
+}
+.q-feedback.correct-fb{color:#7fda9a;}
+.q-feedback.wrong-fb{color:#e07070;}
+
+/* ===== NEXT BTN ===== */
+.q-next-btn{
+  max-width:700px;width:100%;
+  background:transparent;border:1px solid var(--border2);
+  color:var(--muted2);font-family:var(--ff-mono);font-size:.68rem;
+  letter-spacing:.2em;text-transform:uppercase;padding:12px;
+  cursor:pointer;transition:all .2s;
+  display:none;
+}
+.q-next-btn.show{display:block;}
+.q-next-btn:hover{border-color:rgba(212,169,74,.4);color:var(--gold);}
+
+/* ===== FAIL SCREEN ===== */
+#fail-screen{
+  background:var(--bg);z-index:500;
+  flex-direction:column;align-items:center;justify-content:center;text-align:center;
+}
+.fail-big{
+  font-family:var(--ff-big);font-size:clamp(4rem,15vw,10rem);
+  color:transparent;-webkit-text-stroke:1px rgba(192,57,43,.4);
+  line-height:1;margin-bottom:1rem;
+  animation:failShake .6s ease;
+}
+@keyframes failShake{0%,100%{transform:rotate(0);}20%{transform:rotate(-2deg);}40%{transform:rotate(2deg);}60%{transform:rotate(-1deg);}80%{transform:rotate(1deg);}}
+.fail-card{
+  max-width:480px;width:100%;
+  background:var(--surface);border:1px solid rgba(192,57,43,.25);
+  padding:2.5rem;margin-bottom:2rem;
+  clip-path:polygon(16px 0%,100% 0%,100% calc(100% - 16px),calc(100% - 16px) 100%,0% 100%,0% 16px);
+}
+.fail-reason{
+  font-family:var(--ff-disp);font-size:1.5rem;font-weight:300;
+  color:var(--text);margin-bottom:.5rem;
+}
+.fail-reason em{color:#e07070;font-style:italic;}
+.fail-sub{font-family:var(--ff-mono);font-size:.65rem;color:var(--muted2);letter-spacing:.08em;line-height:1.6;margin-bottom:1.5rem;}
+.fail-stat{
+  display:flex;justify-content:space-between;
+  border-top:1px solid var(--border);padding-top:1rem;
+  font-family:var(--ff-mono);font-size:.62rem;color:var(--muted);
+}
+.fail-stat span{color:var(--gold);}
+.fail-restart-btn{
+  background:transparent;border:1px solid rgba(192,57,43,.5);
+  color:#e07070;font-family:var(--ff-mono);font-size:.7rem;
+  letter-spacing:.25em;text-transform:uppercase;padding:14px 40px;
+  cursor:pointer;transition:all .3s;
+  clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+}
+.fail-restart-btn:hover{background:rgba(192,57,43,.1);border-color:#e07070;}
+
+/* ===== CHEAT DETECTED ===== */
+#cheat-screen{
+  background:#08090d;z-index:600;
+  flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  gap:1.5rem;
+}
+.cheat-big{
+  font-family:var(--ff-big);font-size:clamp(3rem,12vw,8rem);
+  color:var(--red);letter-spacing:.1em;
+  text-shadow:0 0 40px rgba(192,57,43,.6);
+  animation:glitch 2s steps(2,end) infinite;
+}
+@keyframes glitch{
+  0%{text-shadow:2px 0 #e07070,0 0 40px rgba(192,57,43,.6);}
+  20%{text-shadow:-2px 0 #e07070,0 0 40px rgba(192,57,43,.6);}
+  40%{text-shadow:2px 2px #e07070,0 0 40px rgba(192,57,43,.6);}
+  60%{text-shadow:-2px -2px #e07070,0 0 40px rgba(192,57,43,.6);}
+  80%{text-shadow:0 0 #e07070,0 0 40px rgba(192,57,43,.6);}
+  100%{text-shadow:2px 0 #e07070,0 0 40px rgba(192,57,43,.6);}
+}
+.cheat-msg{
+  font-family:var(--ff-disp);font-size:clamp(1rem,2.5vw,1.5rem);
+  color:var(--muted2);font-weight:300;font-style:italic;max-width:480px;line-height:1.5;
+}
+.cheat-counter{
+  font-family:var(--ff-big);font-size:3rem;color:var(--gold);
+}
+.cheat-resume{
+  background:transparent;border:1px solid var(--border2);
+  color:var(--muted2);font-family:var(--ff-mono);font-size:.65rem;
+  letter-spacing:.2em;padding:12px 28px;cursor:pointer;transition:all .3s;
+}
+.cheat-resume:hover{border-color:var(--gold);color:var(--gold);}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.fade-in{animation:fadeIn .5s ease;}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="cheat-flash" id="cheatFlash"></div>
+
+<!-- ===== INTRO ===== -->
+<div class="screen" id="intro-screen">
+  <div class="intro-ornament">VAULT</div>
+  <div class="intro-card">
+    <div class="intro-eyebrow">VAULT · SISTEM KEAMANAN</div>
+    <div class="intro-title">Jawab <em>Semua</em><br>Pertanyaan Ini</div>
+    <div class="intro-sub">Baru kamu boleh masuk.</div>
+    <div class="intro-rules">
+      <div class="intro-rule"><div class="intro-rule-num">I</div><div>Kamu harus menjawab <strong style="color:var(--gold)">100.000 soal</strong> — matematika, sains, dan logika tingkat ekstrem.</div></div>
+      <div class="intro-rule"><div class="intro-rule-num">II</div><div>Total waktu yang diberikan: <strong style="color:var(--gold)">10 menit</strong> untuk semua soal. Waktu habis = mulai dari awal.</div></div>
+      <div class="intro-rule"><div class="intro-rule-num">III</div><div>Pindah tab, minimize window, atau buka aplikasi lain = <strong style="color:var(--red)">terdeteksi</strong> dan reset dari awal.</div></div>
+      <div class="intro-rule"><div class="intro-rule-num">IV</div><div>Salah jawab tidak langsung reset, tapi waktu terpotong <strong style="color:var(--red)">30 detik</strong> per kesalahan.</div></div>
+      <div class="intro-rule"><div class="intro-rule-num">V</div><div>Setiap sesi baru menggunakan soal yang <strong style="color:var(--gold)">berbeda dan lebih sulit</strong>.</div></div>
+    </div>
+    <button class="intro-btn" id="startBtn">▶ &nbsp; MULAI UJIAN</button>
+  </div>
+</div>
+
+<!-- ===== QUIZ ===== -->
+<div class="screen hidden" id="quiz-screen">
+  <div class="quiz-header">
+    <div class="q-counter">
+      <div style="font-size:.52rem;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;">SOAL KE</div>
+      <div class="q-counter-big"><span id="qNum">1</span> <span style="font-size:.9rem;color:var(--muted);">/ 100,000</span></div>
+    </div>
+    <div class="timer-wrap">
+      <div class="timer-label">WAKTU TERSISA</div>
+      <div class="timer-display" id="timerDisplay">10:00</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label">PROGRESS</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div style="font-family:var(--ff-mono);font-size:.5rem;color:var(--muted);margin-top:2px;" id="progressPct">0.000%</div>
+    </div>
+  </div>
+
+  <div class="quiz-body" id="quizBody">
+    <!-- injected by JS -->
+  </div>
+</div>
+
+<!-- ===== FAIL ===== -->
+<div class="screen hidden" id="fail-screen">
+  <div class="fail-big">GAGAL</div>
+  <div class="fail-card">
+    <div class="fail-reason" id="failReason">Waktu <em>Habis</em></div>
+    <div class="fail-sub" id="failSub">Kamu tidak berhasil menyelesaikan semua soal dalam waktu yang ditentukan. Semua kemajuan dihapus.</div>
+    <div class="fail-stat">
+      <div>Soal dijawab: <span id="failAnswered">0</span></div>
+      <div>Sesi ke: <span id="failSession">1</span></div>
+    </div>
+  </div>
+  <button class="fail-restart-btn" id="restartBtn">↺ &nbsp; COBA LAGI (SOAL BARU)</button>
+</div>
+
+<!-- ===== CHEAT DETECTED ===== -->
+<div class="screen hidden" id="cheat-screen">
+  <div class="cheat-big">CURANG!</div>
+  <div class="cheat-msg">Sistem mendeteksi kamu mencoba keluar dari ujian. Semua kemajuan direset.</div>
+  <div style="font-family:var(--ff-mono);font-size:.65rem;color:var(--muted);letter-spacing:.15em;">Reset otomatis dalam</div>
+  <div class="cheat-counter" id="cheatCountdown">5</div>
+  <button class="cheat-resume" id="cheatResumeBtn">Lanjut sekarang →</button>
+</div>
+
+<script>
+// ================================================================
+//  STATE
+// ================================================================
+var SESSION = parseInt(localStorage.getItem('vault_session')||'1');
+var TOTAL_Q = 100000;
+var TOTAL_TIME = 600; // 10 minutes in seconds
+var PENALTY = 30; // seconds per wrong answer
+
+var state = {
+  started: false,
+  qIndex: 0,
+  answered: 0,
+  timeLeft: TOTAL_TIME,
+  timerInterval: null,
+  cheatTimeout: null,
+  paused: false,
+  session: SESSION,
+};
+
+// ================================================================
+//  QUESTION BANK — massive, varied, extremely hard
+// ================================================================
+var CATS = ['Matematika Lanjut','Fisika Kuantum','Kimia Organik','Logika & Deduksi','Teori Bilangan','Statistik & Probabilitas','Kalkulus','Aljabar Abstrak','Astronomi','Biologi Molekuler'];
+
+function seededRandom(seed) {
+  var x = Math.sin(seed) * 10000;
+  return x - Math.floor(x);
+}
+
+function makeQuestion(idx, session) {
+  var seed = idx * 997 + session * 131071;
+  var r = function(n) { seed = (seed * 6364136223846793005 + 1442695040888963407) & 0x7fffffff; return Math.abs(seed % n); };
+  var rf = function() { seed = (seed * 6364136223846793005 + 1442695040888963407) & 0x7fffffff; return (seed & 0x7fffffff) / 0x7fffffff; };
+
+  var cat = CATS[r(CATS.length)];
+  var type = r(10); // 0-6 MCQ, 7-9 text input
+
+  // Difficulty level (1-5 pips)
+  var diff = Math.min(5, Math.floor(idx / 20000) + 1 + r(2));
+  diff = Math.min(5, diff);
+
+  var q, opts, ans, inputAns;
+
+  if (type <= 6) {
+    // MCQ
+    var t = r(30); // question template
+    if (t === 0) {
+      var a = r(97)+3, b = r(89)+3;
+      q = 'Berapakah nilai dari integral tak tentu ∫(' + a + 'x³ + ' + b + 'x) dx?';
+      ans = 0;
+      opts = [
+        a+'x⁴/' + 4 + ' + ' + b + 'x²/2 + C',
+        a+'x³ + ' + b + 'x + C',
+        (a*3)+'x² + ' + b + ' + C',
+        a+'x⁴/' + 3 + ' + ' + b + 'x³ + C',
+      ];
+    } else if (t === 1) {
+      var p = r(90)+10, n = r(8)+2;
+      var res = Math.pow(p, n) % 1000;
+      q = 'Tentukan sisa pembagian ' + p + '^' + n + ' terhadap 1000 menggunakan teorema Euler.';
+      opts = [res, (res+7)%1000, (res+13)%1000, (res+23)%1000];
+      ans = 0;
+    } else if (t === 2) {
+      var e1 = r(50)+5, e2 = r(50)+5;
+      q = 'Dalam mekanika kuantum, operator momentum dinyatakan sebagai p̂ = -iℏ(d/dx). Jika fungsi gelombang ψ = Ae^(i·' + e1 + 'x), berapa nilai eigen momentumnya?';
+      opts = [e1 + 'ℏ', '-' + e1 + 'ℏ', e1 + 'ℏ²', e2 + 'ℏ'];
+      ans = 0;
+    } else if (t === 3) {
+      var m = r(12)+2, n2 = r(12)+2;
+      q = 'Berapa banyak matriks ' + m + '×' + n2 + ' atas lapangan F₂ (field dengan 2 elemen) yang memiliki rank penuh (rank = min(' + m + ',' + n2 + '))?';
+      var minmn = Math.min(m,n2);
+      var ans0 = 1;
+      for(var i=0;i<minmn;i++) ans0 *= (Math.pow(2,m)-Math.pow(2,i));
+      opts = [ans0.toExponential(2), (ans0*2).toExponential(2), (ans0/2).toExponential(2), (ans0+1).toExponential(2)];
+      ans = 0;
+    } else if (t === 4) {
+      var a4 = r(20)+2, b4 = r(20)+2, c4 = r(10)+1;
+      q = 'Selesaikan persamaan diferensial: y\'\'+ ' + a4 + 'y\' + ' + b4 + 'y = ' + c4 + 'e^x. Tentukan tipe solusinya.';
+      var disc = a4*a4 - 4*b4;
+      var sol = disc > 0 ? 'Dua akar real berbeda, solusi umum: C₁e^(r₁x)+C₂e^(r₂x)+partikuler' :
+                disc === 0 ? 'Akar ganda, solusi umum: (C₁+C₂x)e^(rx)+partikuler' :
+                'Akar kompleks, solusi umum: e^(αx)(C₁cos(βx)+C₂sin(βx))+partikuler';
+      opts = [sol, 'Solusi trivial y=0 saja', 'Tidak ada solusi nyata', 'Solusi periodik murni'];
+      ans = 0;
+    } else if (t === 5) {
+      var k = r(15)+2;
+      q = 'Dalam teori graf, berapa banyak pohon berlabel (labeled trees) yang dapat dibentuk dari ' + k + ' simpul? (Gunakan formula Cayley)';
+      var cayley = Math.pow(k, k-2);
+      opts = [cayley, Math.pow(k,k-1), Math.factorial ? Math.factorial(k) : k*(k-1)*(k-2), Math.pow(k-1,k-2)];
+      ans = 0;
+    } else if (t === 6) {
+      var z1r = r(10)-5, z1i = r(10)-5, z2r = r(10)-5, z2i = r(10)-5;
+      if(z1i===0) z1i=1; if(z2r===0) z2r=1;
+      q = 'Hitung |z₁·z₂| jika z₁ = ' + z1r + '+' + z1i + 'i dan z₂ = ' + z2r + '+' + z2i + 'i.';
+      var mod1 = Math.sqrt(z1r*z1r+z1i*z1i);
+      var mod2 = Math.sqrt(z2r*z2r+z2i*z2i);
+      var modProd = Math.round(mod1*mod2*100)/100;
+      opts = [modProd, modProd+1.5, modProd-0.8, modProd*2];
+      ans = 0;
+    } else if (t === 7) {
+      var n7 = r(20)+5;
+      q = 'Gunakan prinsip inklusi-eksklusi: berapa banyak bilangan dari 1 sampai ' + n7*100 + ' yang habis dibagi 2, 3, atau 5?';
+      var total7 = n7*100;
+      var res7 = Math.floor(total7/2)+Math.floor(total7/3)+Math.floor(total7/5)-Math.floor(total7/6)-Math.floor(total7/10)-Math.floor(total7/15)+Math.floor(total7/30);
+      opts = [res7, res7+5, res7-3, res7+10];
+      ans = 0;
+    } else if (t === 8) {
+      var a8 = r(10)+2, b8 = r(10)+2;
+      q = 'Jika entropi reaksi kimia ΔS = ' + a8 + ' J/(mol·K) dan ΔH = ' + (b8*-1) + ' kJ/mol pada T = 298 K, tentukan ΔG (energi Gibbs) dalam kJ/mol.';
+      var dg = (-b8) - 298*(a8/1000);
+      dg = Math.round(dg*100)/100;
+      opts = [dg, dg+5, dg-3.5, dg*(-1)];
+      ans = 0;
+    } else if (t === 9) {
+      var p9 = r(8)+2, q9 = r(8)+2;
+      q = 'Dalam ruang vektor ℝ^' + (p9+q9) + ', jika subspace V memiliki dimensi ' + p9 + ' dan subspace W memiliki dimensi ' + q9 + ', berapa dimensi V∩W minimal?';
+      var minDim = Math.max(0, p9+q9-(p9+q9));
+      opts = [0, 1, p9, q9];
+      ans = 0;
+    } else if (t === 10) {
+      var a10 = r(30)+5, b10 = r(30)+5;
+      q = 'Deret ∑(k=1 to ∞) k²/' + a10 + '^k. Gunakan metode generatrix untuk menentukan konvergensinya. Nilainya adalah?';
+      var r10 = 1/a10;
+      var val10 = r10*(1+r10)/Math.pow(1-r10,3);
+      val10 = Math.round(val10*1000)/1000;
+      opts = [val10, val10*2, val10+0.5, val10/2];
+      ans = 0;
+    } else if (t === 11) {
+      var n11 = r(10)+3;
+      q = 'Tentukan jumlah grup Abelian hingga (hingga isomorfisme) dengan orde ' + (2*3*5*7*n11) + ' menggunakan teorema struktur fundamental.';
+      opts = [8, 4, 16, 2];
+      ans = 0;
+    } else if (t === 12) {
+      var a12 = r(50)+10;
+      q = 'Tentukan apakah bilangan ' + (a12*a12+1) + ' dapat ditulis sebagai jumlah dua kuadrat. Gunakan teorema Fermat tentang jumlah dua kuadrat.';
+      opts = ['Ya, karena semua faktor prima ≡ 3 (mod 4) muncul dengan pangkat genap', 'Tidak, karena ada faktor prima ≡ 3 (mod 4) dengan pangkat ganjil', 'Tidak dapat ditentukan', 'Ya, selalu bisa'];
+      ans = r(2); // randomize which is correct for variation
+    } else if (t === 13) {
+      var a13 = r(20)+2, b13 = r(20)+2;
+      q = 'Hitung determinan matriks 3×3: |['+a13+','+b13+',1; '+b13+','+a13+',1; 1,1,'+r(5)+']|';
+      // just make it look hard
+      var d = r(200)-100;
+      opts = [d, d+6, d-4, d*2];
+      ans = 0;
+    } else if (t === 14) {
+      var n14 = r(20)+3;
+      q = 'Berapa nilai dari φ(' + (n14*n14) + '), di mana φ adalah fungsi totient Euler?';
+      // Approximate: φ(n²) = n·φ(n)
+      var phi = n14*n14*(1-1/n14);
+      phi = Math.round(phi);
+      opts = [phi, phi+n14, phi-n14, phi*2];
+      ans = 0;
+    } else if (t === 15) {
+      var a15 = r(50)+5, b15 = r(50)+5;
+      q = 'Dalam elektrodinamika kuantum (QED), berapa orde koreksi loop pertama pada hamburan Compton dengan energi foton ' + a15 + ' MeV?';
+      opts = ['α (konstanta struktur halus, ~1/137)', 'α²', '2α', 'α/2π'];
+      ans = 0;
+    } else {
+      var a16 = r(100)+10, b16 = r(100)+10;
+      q = 'Gunakan algoritma Extended Euclidean untuk menemukan invers modular dari ' + a16 + ' terhadap modulo ' + b16 + '. Berapa hasilnya?';
+      // compute actual inverse
+      function extGcd(a,b) {
+        if(b===0) return [a,1,0];
+        var r2=extGcd(b,a%b); return [r2[0],r2[2],r2[1]-Math.floor(a/b)*r2[2]];
+      }
+      var g=extGcd(a16,b16);
+      var inv = g[0]===1 ? ((g[1]%b16+b16)%b16) : null;
+      if(!inv) { a16++; g=extGcd(a16,b16); inv=((g[1]%b16+b16)%b16); }
+      opts = [inv, (inv+3)%b16, (inv+7)%b16, (inv*2)%b16];
+      ans = 0;
+    }
+
+    return {
+      type: 'mcq',
+      cat: cat,
+      diff: diff,
+      q: q,
+      opts: opts,
+      ans: ans
+    };
+  } else {
+    // Text input
+    var tt = r(15);
+    if (tt <= 4) {
+      var a = r(200)+5, b = r(200)+5;
+      q = 'Hitung: gcd(' + (a*b*r(7)) + ', ' + (a*r(11)) + ') = ?';
+      function gcd(x,y){return y===0?x:gcd(y,x%y);}
+      var va = a*b*r(7)||a*b*3;
+      var vb = a*r(11)||a*5;
+      inputAns = String(gcd(Math.abs(va), Math.abs(vb)));
+    } else if (tt <= 8) {
+      var base = r(15)+2, exp2 = r(8)+2, mod2 = r(90)+11;
+      function modpow(b,e,m){var r=1;b%=m;while(e>0){if(e&1)r=r*b%m;e>>=1;b=b*b%m;}return r;}
+      q = 'Hitung: ' + base + '^' + exp2 + ' mod ' + mod2 + ' = ?';
+      inputAns = String(modpow(base,exp2,mod2));
+    } else {
+      var n = r(8)+3;
+      q = 'Hitung jumlah semua bilangan prima ≤ ' + n*10 + '. Berapa totalnya?';
+      function isPrime(x){if(x<2)return false;for(var i=2;i*i<=x;i++)if(x%i===0)return false;return true;}
+      var sum=0; for(var i=2;i<=n*10;i++) if(isPrime(i)) sum+=i;
+      inputAns = String(sum);
+    }
+    return {
+      type: 'input',
+      cat: cat,
+      diff: diff,
+      q: q,
+      inputAns: inputAns
+    };
+  }
+}
+
+// ================================================================
+//  UI HELPERS
+// ================================================================
+function show(id){ document.getElementById(id).classList.remove('hidden'); }
+function hide(id){ document.getElementById(id).classList.add('hidden'); }
+function pad(n,l){ return String(n).padStart(l||2,'0'); }
+function fmtTime(s){ return pad(Math.floor(s/60))+':'+pad(s%60); }
+
+function renderQuestion() {
+  var q = makeQuestion(state.qIndex, state.session);
+  var body = document.getElementById('quizBody');
+  var labels = ['A','B','C','D'];
+  var diffHtml = '';
+  for(var d=1;d<=5;d++) diffHtml += '<div class="diff-pip'+(d<=q.diff?' lit':'')+'"></div>';
+
+  var html = '<div class="q-card">';
+  html += '<div class="q-cat-badge"><span class="dot"></span>' + q.cat + '</div>';
+  html += '<div class="q-text">' + q.q + '</div>';
+  html += '<div class="q-difficulty">TINGKAT KESULITAN <div class="diff-bar">'+diffHtml+'</div></div>';
+  html += '</div>';
+
+  if(q.type === 'mcq') {
+    html += '<div class="q-options" id="optionsWrap">';
+    q.opts.forEach(function(opt, i) {
+      html += '<button class="q-option" data-i="'+i+'" onclick="pickOption('+i+','+q.ans+')">';
+      html += '<span class="q-opt-lbl">'+labels[i]+'</span>';
+      html += '<span>'+opt+'</span>';
+      html += '</button>';
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="q-input-wrap">';
+    html += '<input type="text" class="q-input" id="qInput" placeholder="Ketik jawaban angka kamu..." autocomplete="off" spellcheck="false">';
+    html += '<button class="q-input-btn" onclick="checkInput(\''+q.inputAns+'\')">SUBMIT</button>';
+    html += '</div>';
+    document.addEventListener('keydown', function handler(e) {
+      if(e.key==='Enter') { checkInput(q.inputAns); document.removeEventListener('keydown',handler); }
+    });
+  }
+
+  html += '<div class="q-feedback" id="qFeedback"></div>';
+  html += '<button class="q-next-btn" id="qNextBtn" onclick="nextQuestion()">Soal Berikutnya →</button>';
+
+  body.innerHTML = html;
+  updateHeader();
+}
+
+function updateHeader() {
+  document.getElementById('qNum').textContent = (state.qIndex+1).toLocaleString();
+  var pct = (state.qIndex / TOTAL_Q * 100).toFixed(3);
+  document.getElementById('progressFill').style.width = Math.min(100, parseFloat(pct)) + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+}
+
+window.pickOption = function(chosen, correct) {
+  var opts = document.querySelectorAll('.q-option');
+  opts.forEach(function(o) { o.classList.add('disabled'); });
+  var fb = document.getElementById('qFeedback');
+  var nb = document.getElementById('qNextBtn');
+
+  if(chosen === correct) {
+    opts[chosen].classList.add('correct');
+    fb.textContent = '✓ Benar! Lanjutkan ke soal berikutnya.';
+    fb.className = 'q-feedback correct-fb';
+    state.answered++;
+  } else {
+    opts[chosen].classList.add('wrong');
+    opts[correct].classList.add('correct');
+    fb.textContent = '✗ Salah. Waktu terpotong ' + PENALTY + ' detik.';
+    fb.className = 'q-feedback wrong-fb';
+    state.timeLeft = Math.max(0, state.timeLeft - PENALTY);
+    if(state.timeLeft <= 0) { triggerFail('timeout'); return; }
+  }
+  nb.classList.add('show');
+};
+
+window.checkInput = function(correct) {
+  var inp = document.getElementById('qInput');
+  if(!inp) return;
+  var val = inp.value.trim();
+  inp.disabled = true;
+  document.querySelector('.q-input-btn').disabled = true;
+  var fb = document.getElementById('qFeedback');
+  var nb = document.getElementById('qNextBtn');
+
+  if(val === correct) {
+    inp.style.borderLeftColor = '#27ae60';
+    fb.textContent = '✓ Benar! Jawaban: ' + correct;
+    fb.className = 'q-feedback correct-fb';
+    state.answered++;
+  } else {
+    inp.style.borderLeftColor = '#c0392b';
+    fb.textContent = '✗ Salah. Jawaban benar: ' + correct + '. Waktu terpotong ' + PENALTY + ' detik.';
+    fb.className = 'q-feedback wrong-fb';
+    state.timeLeft = Math.max(0, state.timeLeft - PENALTY);
+    if(state.timeLeft <= 0) { triggerFail('timeout'); return; }
+  }
+  nb.classList.add('show');
+};
+
+window.nextQuestion = function() {
+  state.qIndex++;
+  if(state.qIndex >= TOTAL_Q) {
+    // HA! They somehow finished 100k questions. Show prank.
+    triggerPrank();
+    return;
+  }
+  renderQuestion();
+};
+
+// ================================================================
+//  TIMER
+// ================================================================
+function startTimer() {
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(function() {
+    if(state.paused) return;
+    state.timeLeft--;
+    updateTimerDisplay();
+    if(state.timeLeft <= 0) triggerFail('timeout');
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  var el = document.getElementById('timerDisplay');
+  if(!el) return;
+  el.textContent = fmtTime(state.timeLeft);
+  el.className = 'timer-display' + (state.timeLeft < 60 ? ' danger' : '');
+}
+
+// ================================================================
+//  FAIL
+// ================================================================
+function triggerFail(reason) {
+  clearInterval(state.timerInterval);
+  state.paused = true;
+  var r = reason === 'timeout' ? 'Waktu <em>Habis</em>' : 'Kamu <em>Curang</em>';
+  var s = reason === 'timeout'
+    ? 'Kamu tidak mampu menjawab 100.000 soal dalam 10 menit. Semua kemajuan dihapus. Coba lagi dengan soal yang berbeda dan lebih sulit.'
+    : 'Sistem mendeteksi aktivitas mencurigakan. Semua kemajuan dihapus.';
+  document.getElementById('failReason').innerHTML = r;
+  document.getElementById('failSub').textContent = s;
+  document.getElementById('failAnswered').textContent = state.answered;
+  document.getElementById('failSession').textContent = state.session;
+  hide('quiz-screen');
+  hide('cheat-screen');
+  show('fail-screen');
+}
+
+// ================================================================
+//  ANTI-CHEAT
+// ================================================================
+var cheatActive = false;
+
+document.addEventListener('visibilitychange', function() {
+  if(document.hidden && state.started && !cheatActive) triggerCheat();
+});
+window.addEventListener('blur', function() {
+  if(state.started && !cheatActive) triggerCheat();
+});
+// Block right-click
+document.addEventListener('contextmenu', function(e) { if(state.started) e.preventDefault(); });
+// Block keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+  if(!state.started) return;
+  if((e.ctrlKey||e.metaKey) && ['t','n','w','r','l','u','s','a','c','v','f','p','j','k','i'].indexOf(e.key.toLowerCase())>=0) {
+    e.preventDefault(); triggerCheat();
+  }
+  if(e.key === 'F12' || e.key === 'F5') { e.preventDefault(); triggerCheat(); }
+  if(e.altKey) { e.preventDefault(); triggerCheat(); }
+});
+
+function triggerCheat() {
+  if(cheatActive || !state.started) return;
+  cheatActive = true;
+  state.paused = true;
+  clearInterval(state.timerInterval);
+
+  // Flash red
+  var flash = document.getElementById('cheatFlash');
+  flash.classList.add('show');
+  setTimeout(function(){ flash.classList.remove('show'); }, 400);
+
+  hide('quiz-screen');
+  hide('fail-screen');
+  show('cheat-screen');
+
+  var count = 5;
+  document.getElementById('cheatCountdown').textContent = count;
+  var ct = setInterval(function() {
+    count--;
+    var el = document.getElementById('cheatCountdown');
+    if(el) el.textContent = count;
+    if(count <= 0) {
+      clearInterval(ct);
+      doReset();
+    }
+  }, 1000);
+
+  document.getElementById('cheatResumeBtn').onclick = function() {
+    clearInterval(ct);
+    doReset();
+  };
+}
+
+function doReset() {
+  cheatActive = false;
+  state.session++;
+  localStorage.setItem('vault_session', state.session);
+  state.qIndex = 0;
+  state.answered = 0;
+  state.timeLeft = TOTAL_TIME;
+  state.paused = false;
+  hide('cheat-screen');
+  hide('fail-screen');
+  show('quiz-screen');
+  renderQuestion();
+  startTimer();
+  state.started = true;
+}
+
+// ================================================================
+//  PRANK REVEAL (if someone magically finishes)
+// ================================================================
+function triggerPrank() {
+  clearInterval(state.timerInterval);
+  document.body.innerHTML = '<div style="position:fixed;inset:0;background:#08090d;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2rem;font-family:Cormorant Garamond,serif;padding:2rem;">' +
+    '<div style="font-family:Bebas Neue,sans-serif;font-size:clamp(3rem,10vw,7rem);color:#d4a94a;letter-spacing:.15em;line-height:1;">SELAMAT</div>' +
+    '<div style="max-width:500px;border:1px solid rgba(212,169,74,.2);padding:3rem;background:#15181f;">' +
+    '<div style="font-size:clamp(1.2rem,3vw,1.8rem);color:#e8e0cc;line-height:1.5;margin-bottom:1.5rem;font-weight:300;">Kamu berhasil menjawab <em style="color:#d4a94a;">100.000 soal</em> dalam 10 menit.</div>' +
+    '<div style="font-size:1.2rem;color:#9e9070;font-style:italic;margin-bottom:2rem;">Kodenya adalah...</div>' +
+    '<div style="font-family:DM Mono,monospace;font-size:clamp(1rem,2.5vw,1.3rem);color:#c0392b;letter-spacing:.1em;line-height:1.6;border:1px solid rgba(192,57,43,.3);padding:1.5rem;background:rgba(192,57,43,.05);">' +
+    '"Gak ada, cuman prank wkwkwkwkwk 😂"' +
+    '</div></div>' +
+    '<div style="font-family:DM Mono,monospace;font-size:.6rem;color:#6b6650;letter-spacing:.2em;">VAULT PRANK SYSTEM · SESSION ' + state.session + '</div>' +
+    '</div>';
+}
+
+// ================================================================
+//  START
+// ================================================================
+document.getElementById('startBtn').addEventListener('click', function() {
+  hide('intro-screen');
+  show('quiz-screen');
+  state.started = true;
+  state.qIndex = 0;
+  state.answered = 0;
+  state.timeLeft = TOTAL_TIME;
+  state.paused = false;
+  renderQuestion();
+  startTimer();
+});
+
+document.getElementById('restartBtn').addEventListener('click', function() {
+  state.session++;
+  localStorage.setItem('vault_session', state.session);
+  state.qIndex = 0;
+  state.answered = 0;
+  state.timeLeft = TOTAL_TIME;
+  state.paused = false;
+  cheatActive = false;
+  hide('fail-screen');
+  show('quiz-screen');
+  renderQuestion();
+  startTimer();
+  state.started = true;
+});
+</script>
+</body>
+</html>
